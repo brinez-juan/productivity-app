@@ -4,7 +4,7 @@ App web instalable (PWA) para registrar en segundos tres cosas: **hábitos** (bu
 
 > **English:** An installable, offline-first PWA to track habits, sleep and personal finances in under 5 seconds per entry. No backend, no accounts: data lives in the browser (IndexedDB). Built with Vite, React, TypeScript, Dexie and Recharts. UI in Spanish. MIT licensed.
 
-Regla de diseño que manda sobre todo lo demás: **registrar cualquier cosa toma menos de 5 segundos.**
+Regla de diseño que manda sobre todo lo demás: **registrar cualquier cosa toma menos de 5 segundos.** La interfaz es oscura y plana, con íconos de línea, sin emojis ni degradados, y cada botón dice lo que hace.
 
 ## Funciones
 
@@ -12,7 +12,7 @@ Regla de diseño que manda sobre todo lo demás: **registrar cualquier cosa toma
 
 **Hábitos**
 - Hábitos buenos con **meta diaria** (8 vasos de agua) y malos con **límite diario** (máximo 4 cigarros), cada uno con su unidad.
-- Tap en la tarjeta = **+1**. Mantener presionado = **cantidad exacta** o deshacer el último registro.
+- Tap en la tarjeta = **+1**. Mantener presionado (o **Registrar cantidad** en sus estadísticas) = **cantidad exacta** o deshacer el último registro.
 - Racha actual, mejor racha, días limpios (hábitos malos), heatmap de 18 semanas y gráfica de 14 días.
 - Un hábito malo celebra estar debajo del límite, no solo el cero absoluto.
 
@@ -45,6 +45,7 @@ Fuera de la v1 a propósito: cuentas de usuario, sincronización en la nube, con
 | Herramienta | Vite |
 | Datos | IndexedDB con [Dexie.js](https://dexie.org) |
 | Instalable y sin internet | [vite-plugin-pwa](https://vite-pwa-org.netlify.app) (Workbox) |
+| Íconos | [Lucide](https://lucide.dev) (de línea) |
 | Gráficas | Recharts |
 | Pruebas | Vitest, Testing Library, fake-indexeddb |
 | Hosting | GitHub Pages (GitHub Actions) |

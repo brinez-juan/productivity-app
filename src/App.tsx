@@ -6,14 +6,15 @@ import { FinanceView } from './views/FinanceView';
 import { RoutineView } from './views/RoutineView';
 import { SettingsView } from './views/SettingsView';
 import { useToday } from './hooks';
+import { ListChecks, Moon, Settings, Sun, SquareCheck, Wallet } from 'lucide-react';
 
 const TABS = [
-  { id: 'hoy', label: 'Hoy', icon: '☀️' },
-  { id: 'habitos', label: 'Hábitos', icon: '✅' },
-  { id: 'sueno', label: 'Sueño', icon: '🌙' },
-  { id: 'finanzas', label: 'Dinero', icon: '💸' },
-  { id: 'rutina', label: 'Rutina', icon: '📋' },
-  { id: 'ajustes', label: 'Ajustes', icon: '⚙️' },
+  { id: 'hoy', label: 'Hoy', Icon: Sun },
+  { id: 'habitos', label: 'Hábitos', Icon: SquareCheck },
+  { id: 'sueno', label: 'Sueño', Icon: Moon },
+  { id: 'finanzas', label: 'Dinero', Icon: Wallet },
+  { id: 'rutina', label: 'Rutina', Icon: ListChecks },
+  { id: 'ajustes', label: 'Ajustes', Icon: Settings },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -52,7 +53,7 @@ export default function App() {
       <nav className="tabbar" aria-label="Secciones">
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
-            <span aria-hidden="true">{t.icon}</span>
+            <t.Icon size={22} strokeWidth={1.75} aria-hidden="true" />
             <small>{t.label}</small>
           </button>
         ))}

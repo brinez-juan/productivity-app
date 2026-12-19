@@ -6,8 +6,9 @@ import { addDays, lastNDays, formatDay } from '../lib/dates';
 import { periodForHour, routineProgress } from '../lib/routine';
 import { toggleRoutineCheck } from '../actions';
 import { ProgressBar } from '../components/ProgressBar';
+import { ArrowDown, ArrowUp, Trash2 } from 'lucide-react';
 
-const TITLES: Record<RoutinePeriod, string> = { morning: '🌅 Mañana', night: '🌙 Noche' };
+const TITLES: Record<RoutinePeriod, string> = { morning: 'Mañana', night: 'Noche' };
 
 export function RoutineView({ today }: { today: string }) {
   const items = useLiveQuery(() => db.routineItems.orderBy('order').toArray(), []);
@@ -36,7 +37,7 @@ export function RoutineView({ today }: { today: string }) {
       <header className="view-header row-between">
         <h1>Rutina</h1>
         <button className="btn small" onClick={() => setEditMode((e) => !e)}>
-          {editMode ? 'Listo' : 'Editar'}
+          {editMode ? 'Terminar edición' : 'Editar pasos'}
         </button>
       </header>
 
@@ -50,7 +51,7 @@ export function RoutineView({ today }: { today: string }) {
 
       <section className="card">
         <div className="row-between">
-          <strong>{progress.complete ? '¡Rutina completa! 🎉' : `${progress.done} de ${progress.total}`}</strong>
+          <strong>{progress.complete ? 'Rutina completa' : `${progress.done} de ${progress.total}`}</strong>
         </div>
         <ProgressBar ratio={progress.total ? progress.done / progress.total : 0} />
       </section>
@@ -61,14 +62,14 @@ export function RoutineView({ today }: { today: string }) {
             {editMode ? (
               <div className="edit-row">
                 <input defaultValue={item.name} onBlur={(e) => e.target.value.trim() && void db.routineItems.update(item.id!, { name: e.target.value.trim() })} aria-label="Nombre del paso" />
-                <button className="icon-btn" disabled={idx === 0} onClick={() => void move(item, -1)} aria-label="Subir">
-                  ↑
+                <button className="icon-btn" disabled={idx === 0} onClick={() => void move(item, -1)} aria-label="Subir paso">
+                  <ArrowUp size={18} strokeWidth={1.75} />
                 </button>
-                <button className="icon-btn" disabled={idx === list.length - 1} onClick={() => void move(item, 1)} aria-label="Bajar">
-                  ↓
+                <button className="icon-btn" disabled={idx === list.length - 1} onClick={() => void move(item, 1)} aria-label="Bajar paso">
+                  <ArrowDown size={18} strokeWidth={1.75} />
                 </button>
-                <button className="icon-btn" onClick={() => void db.routineItems.update(item.id!, { archived: true })} aria-label="Quitar">
-                  🗑️
+                <button className="icon-btn" onClick={() => void db.routineItems.update(item.id!, { archived: true })} aria-label="Quitar paso">
+                  <Trash2 size={18} strokeWidth={1.75} />
                 </button>
               </div>
             ) : (
@@ -93,7 +94,7 @@ export function RoutineView({ today }: { today: string }) {
           }}
         >
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Nuevo paso…" aria-label="Nuevo paso" />
-          <button className="btn primary">Agregar</button>
+          <button className="btn primary">Agregar paso</button>
         </form>
       )}
 

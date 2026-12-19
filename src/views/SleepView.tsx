@@ -19,6 +19,7 @@ import {
 import { saveSleep, startSleep, wakeUp } from '../actions';
 import { Sheet } from '../components/Sheet';
 import { useSleepTarget } from '../hooks';
+import { Moon, Sun } from 'lucide-react';
 
 export function SleepView({ today }: { today: string }) {
   const logs = useLiveQuery(() => db.sleepLogs.orderBy('bedAt').reverse().toArray(), []);
@@ -43,24 +44,25 @@ export function SleepView({ today }: { today: string }) {
       <header className="view-header row-between">
         <h1>Sueño</h1>
         <button className="btn small" onClick={() => setEditing('new')}>
-          + Noche
+          Agregar noche
         </button>
       </header>
 
       <section className="card center">
         {open ? (
           <>
-            <p>Dormido desde las {formatTime(open.bedAt)}</p>
+            <p className="muted">Dormido desde las {formatTime(open.bedAt)}</p>
             <button className="btn primary big" onClick={() => setWaking(true)}>
-              ☀️ Me desperté
+              <Sun size={20} strokeWidth={1.75} aria-hidden="true" />
+              Me desperté
             </button>
           </>
         ) : (
           <button className="btn primary big" onClick={() => void startSleep()}>
-            🌙 Me voy a dormir
+            <Moon size={20} strokeWidth={1.75} aria-hidden="true" />
+            Me voy a dormir
           </button>
         )}
-        <small className="muted">¿Se te olvidó? Toca una noche abajo para editar la hora.</small>
       </section>
 
       <section className="stats card">
@@ -73,16 +75,12 @@ export function SleepView({ today }: { today: string }) {
           <strong className={debt > 3 ? 'text-bad' : ''}>{formatDuration(debt * 60)}</strong>
         </div>
         <div>
-          <small className="muted">Consistencia</small>
+          <small className="muted">Variación horario</small>
           <strong>{cons ? `±${cons.bedtimeSdMin} min` : '—'}</strong>
         </div>
       </section>
-      <p className="hint">
-        Meta: {target} h por noche. Consistencia = cuánto varía tu hora de dormir; abajo de ±30 min es muy bueno.
-      </p>
-
       <section className="card">
-        <h2>Últimas 2 semanas</h2>
+        <h2>Últimas 2 semanas · meta {target} h</h2>
         <div className="chart">
           <ResponsiveContainer width="100%" height={180}>
             <BarChart data={chart}>
@@ -90,7 +88,7 @@ export function SleepView({ today }: { today: string }) {
               <YAxis width={28} tickLine={false} axisLine={false} fontSize={11} domain={[0, 12]} />
               <Tooltip formatter={(v) => [`${v} h`, 'Dormiste']} />
               <ReferenceLine y={target} stroke="currentColor" strokeDasharray="4 4" />
-              <Bar dataKey="horas" fill="#8b5cf6" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="horas" fill="var(--chart)" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -103,10 +101,11 @@ export function SleepView({ today }: { today: string }) {
             <li key={l.id}>
               <button className="list-button" onClick={() => setEditing(l)}>
                 <span>
-                  {isComplete(l) ? formatDay(nightDate(l)) : 'En curso'} · {formatTime(l.bedAt)} → {l.wakeAt ? formatTime(l.wakeAt) : '…'}
+                  {isComplete(l) ? formatDay(nightDate(l)) : 'En curso'} · {formatTime(l.bedAt)} – {l.wakeAt ? formatTime(l.wakeAt) : '…'}
                 </span>
                 <span className="muted">
-                  {isComplete(l) ? formatDuration(sleepMinutes(l)) : ''} {l.quality ? '★'.repeat(l.quality) : ''}
+                  {isComplete(l) ? formatDuration(sleepMinutes(l)) : ''}
+                  {l.quality ? ` · ${l.quality}/5` : ''}
                 </span>
               </button>
             </li>
@@ -129,21 +128,26 @@ export function WakeSheet({ log, onClose }: { log: SleepLog; onClose: () => void
     onClose();
   };
   return (
-    <Sheet title="Buenos días ☀️" onClose={onClose}>
+    <Sheet title="Buenos días" onClose={onClose}>
       <div className="form">
         <label>
           Hora de despertar
           <input type="datetime-local" value={wakeAt} onChange={(e) => setWakeAt(e.target.value)} />
         </label>
-        <p>¿Cómo dormiste?</p>
-        <div className="quality">
-          {([1, 2, 3, 4, 5] as const).map((q) => (
-            <button key={q} className="chip" onClick={() => void save(q)} aria-label={`Calidad ${q} de 5`}>
-              {['😫', '😕', '😐', '🙂', '😄'][q - 1]}
-              <small>{q}</small>
-            </button>
-          ))}
-        </div>
+        <fieldset>
+          <legend>Calidad del sueño</legend>
+          <div className="quality">
+            {([1, 2, 3, 4, 5] as const).map((q) => (
+              <button key={q} className="chip" onClick={() => void save(q)} aria-label={`Calidad ${q} de 5`}>
+                {q}
+              </button>
+            ))}
+          </div>
+          <div className="quality-scale muted">
+            <small>Mal</small>
+            <small>Excelente</small>
+          </div>
+        </fieldset>
         <button className="btn ghost" onClick={() => void save()}>
           Guardar sin calificar
         </button>
@@ -188,19 +192,22 @@ function SleepForm({ log, onClose }: { log?: SleepLog; onClose: () => void }) {
           Me desperté
           <input type="datetime-local" value={wake} onChange={(e) => setWake(e.target.value)} />
         </label>
-        <div className="quality">
-          {([1, 2, 3, 4, 5] as const).map((q) => (
-            <button type="button" key={q} className={`chip${quality === q ? ' active' : ''}`} onClick={() => setQuality(q)} aria-label={`Calidad ${q}`}>
-              {['😫', '😕', '😐', '🙂', '😄'][q - 1]}
-            </button>
-          ))}
-        </div>
+        <fieldset>
+          <legend>Calidad del sueño</legend>
+          <div className="quality">
+            {([1, 2, 3, 4, 5] as const).map((q) => (
+              <button type="button" key={q} className={`chip${quality === q ? ' active' : ''}`} onClick={() => setQuality(q)} aria-label={`Calidad ${q}`} aria-pressed={quality === q}>
+                {q}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <label>
-          Nota (opcional)
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej. café tarde, desvelo" />
+          Nota
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" />
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">Guardar</button>
+        <button className="btn primary">Guardar noche</button>
         {log?.id !== undefined && (
           <button
             type="button"
@@ -212,7 +219,7 @@ function SleepForm({ log, onClose }: { log?: SleepLog; onClose: () => void }) {
               }
             }}
           >
-            Borrar
+            Borrar noche
           </button>
         )}
       </form>

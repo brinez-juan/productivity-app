@@ -2,20 +2,19 @@ import { useState } from 'react';
 import type { Habit, HabitKind } from '../types';
 import { saveHabit } from '../actions';
 import { todayKey } from '../lib/dates';
+import { HABIT_ICON_NAMES, habitIconName } from '../lib/habitIcons';
 import { Sheet } from './Sheet';
-
-const COLORS = ['#22c55e', '#0ea5e9', '#a855f7', '#f59e0b', '#ef4444', '#ec4899', '#14b8a6', '#64748b'];
-const ICONS = ['💧', '🏃', '📖', '🧘', '💪', '🥗', '🦷', '📵', '🚬', '🍺', '🍬', '☕', '🎮', '✍️', '🛏️', '💊'];
+import { HabitIcon } from './Icon';
 
 export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => void }) {
   const [form, setForm] = useState<Habit>(
-    habit ?? {
+    habit ? { ...habit, icon: habitIconName(habit.icon) } : {
       name: '',
       kind: 'good',
       unit: 'veces',
       target: 1,
-      icon: '💧',
-      color: COLORS[0],
+      icon: 'droplet',
+      color: '',
       archived: false,
       order: 0,
       createdOn: todayKey(),
@@ -37,12 +36,12 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
       >
         <label>
           Nombre
-          <input autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Ej. Tomar agua" />
+          <input autoFocus value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Tomar agua" />
         </label>
         <div className="segmented" role="radiogroup" aria-label="Tipo">
           {(['good', 'bad'] as HabitKind[]).map((k) => (
             <button type="button" key={k} role="radio" aria-checked={form.kind === k} className={form.kind === k ? 'active' : ''} onClick={() => set('kind', k)}>
-              {k === 'good' ? '👍 Bueno (meta)' : '👎 Malo (límite)'}
+              {k === 'good' ? 'Hacer más' : 'Hacer menos'}
             </button>
           ))}
         </div>
@@ -53,30 +52,21 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
           </label>
           <label>
             Unidad
-            <input value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="vasos, minutos…" />
+            <input value={form.unit} onChange={(e) => set('unit', e.target.value)} placeholder="vasos" />
           </label>
         </div>
-        {form.kind === 'bad' && <p className="hint">Baja el límite poco a poco cada semana (ej. 10 → 7 → 4). Estar debajo del límite cuenta como día logrado.</p>}
         <fieldset>
           <legend>Ícono</legend>
-          <div className="chips">
-            {ICONS.map((i) => (
-              <button type="button" key={i} className={`chip emoji${form.icon === i ? ' active' : ''}`} onClick={() => set('icon', i)} aria-label={i}>
-                {i}
+          <div className="icon-grid">
+            {HABIT_ICON_NAMES.map((name) => (
+              <button type="button" key={name} className={`icon-choice${form.icon === name ? ' active' : ''}`} onClick={() => set('icon', name)} aria-label={name} aria-pressed={form.icon === name}>
+                <HabitIcon name={name} size={20} />
               </button>
             ))}
           </div>
         </fieldset>
-        <fieldset>
-          <legend>Color</legend>
-          <div className="chips">
-            {COLORS.map((c) => (
-              <button type="button" key={c} className={`swatch${form.color === c ? ' active' : ''}`} style={{ background: c }} onClick={() => set('color', c)} aria-label={`Color ${c}`} />
-            ))}
-          </div>
-        </fieldset>
         <button className="btn primary" disabled={!valid}>
-          Guardar
+          Guardar hábito
         </button>
         {habit && (
           <button
@@ -87,7 +77,7 @@ export function HabitForm({ habit, onClose }: { habit?: Habit; onClose: () => vo
               onClose();
             }}
           >
-            {form.archived ? 'Desarchivar' : 'Archivar (se guarda su historial)'}
+            {form.archived ? 'Desarchivar' : 'Archivar'}
           </button>
         )}
       </form>

@@ -60,3 +60,23 @@ describe('base de datos', () => {
     expect(await b.habitLogs.count()).toBe(1);
   });
 });
+
+describe('migración a v2 (sin emojis)', () => {
+  it('convierte los íconos emoji de hábitos y quita los de categorías', async () => {
+    const name = `test-migracion-${++i}`;
+    const { default: Dexie } = await import('dexie');
+    const old = new Dexie(name);
+    old.version(1).stores({ habits: '++id, archived, order', categories: '++id, kind, archived' });
+    await old.table('habits').bulkAdd([
+      { name: 'Agua', icon: '💧', kind: 'good', unit: 'vasos', target: 8, color: '#000', archived: false, order: 0, createdOn: '2026-12-01' },
+      { name: 'Raro', icon: '🦄', kind: 'good', unit: 'veces', target: 1, color: '#000', archived: false, order: 1, createdOn: '2026-12-01' },
+    ]);
+    await old.table('categories').add({ name: 'Comida', icon: '🍔', kind: 'expense', archived: false });
+    old.close();
+
+    const db = new AppDB(name);
+    dbs.push(db);
+    expect((await db.habits.orderBy('order').toArray()).map((h) => h.icon)).toEqual(['droplet', 'circle']);
+    expect((await db.categories.toArray())[0].icon).toBe('');
+  });
+});

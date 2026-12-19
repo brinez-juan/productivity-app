@@ -11,6 +11,7 @@ import { HabitCard } from '../components/HabitCard';
 import { ProgressBar } from '../components/ProgressBar';
 import { TransactionForm } from '../components/TransactionForm';
 import { WakeSheet } from './SleepView';
+import { ChevronRight, Moon, Plus, Sun } from 'lucide-react';
 
 export function TodayView({ today, onNavigate }: { today: string; onNavigate: (tab: string) => void }) {
   const habits = useLiveQuery(() => db.habits.orderBy('order').filter((h) => !h.archived).toArray(), []);
@@ -43,22 +44,20 @@ export function TodayView({ today, onNavigate }: { today: string; onNavigate: (t
 
       <button className="card routine-card" onClick={() => onNavigate('rutina')}>
         <div>
-          <strong>{period === 'morning' ? '🌅 Rutina de mañana' : '🌙 Rutina de noche'}</strong>
-          <small className="muted">
-            {routine.total === 0 ? 'Agrega pasos a tu rutina' : routine.complete ? '¡Completa!' : `${routine.done} de ${routine.total} pasos`}
-          </small>
+          <strong>{period === 'morning' ? 'Rutina de mañana' : 'Rutina de noche'}</strong>
+          <small className="muted">{routine.complete ? 'Completa' : `${routine.done} de ${routine.total}`}</small>
         </div>
+        <ChevronRight className="card-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />
         <ProgressBar ratio={routine.total ? routine.done / routine.total : 0} />
       </button>
 
       <section>
         <div className="section-title">
           <h2>Hábitos</h2>
-          <small className="muted">Toca = +1 · Mantén = cantidad</small>
         </div>
         {habits?.length === 0 && (
-          <button className="card empty" onClick={() => onNavigate('habitos')}>
-            Aún no tienes hábitos. Toca aquí para crear el primero.
+          <button className="btn" onClick={() => onNavigate('habitos')}>
+            Crear hábito
           </button>
         )}
         <div className="habit-list">
@@ -70,14 +69,15 @@ export function TodayView({ today, onNavigate }: { today: string; onNavigate: (t
         <div className="section-title">
           <h2>Sueño</h2>
           <button className="link" onClick={() => onNavigate('sueno')}>
-            Ver más
+            Ver sueño
           </button>
         </div>
         {open ? (
           <>
-            <p>Te fuiste a dormir a las {formatTime(open.bedAt)}.</p>
+            <p className="muted">Dormido desde las {formatTime(open.bedAt)}</p>
             <button className="btn primary big" onClick={() => setWaking(true)}>
-              ☀️ Me desperté
+              <Sun size={20} strokeWidth={1.75} aria-hidden="true" />
+              Me desperté
             </button>
           </>
         ) : (
@@ -87,10 +87,11 @@ export function TodayView({ today, onNavigate }: { today: string; onNavigate: (t
                 ? `Anoche: ${formatDuration(sleepMinutes(lastNight))}`
                 : lastCompleted
                   ? `Última noche: ${formatDuration(sleepMinutes(lastCompleted))}`
-                  : 'Registra tu primera noche.'}
+                  : 'Sin registros'}
             </p>
             <button className="btn big" onClick={() => void startSleep()}>
-              🌙 Me voy a dormir
+              <Moon size={20} strokeWidth={1.75} aria-hidden="true" />
+              Me voy a dormir
             </button>
           </>
         )}
@@ -100,7 +101,7 @@ export function TodayView({ today, onNavigate }: { today: string; onNavigate: (t
         <div className="section-title">
           <h2>Dinero</h2>
           <button className="link" onClick={() => onNavigate('finanzas')}>
-            Ver más
+            Ver dinero
           </button>
         </div>
         <div className="stats">
@@ -117,16 +118,14 @@ export function TodayView({ today, onNavigate }: { today: string; onNavigate: (t
           <>
             <ProgressBar ratio={totalBudget.ratio} tone={totalBudget.over ? 'bad' : totalBudget.ratio > 0.85 ? 'warn' : 'ok'} label="Presupuesto del mes" />
             <small className="muted">
-              {totalBudget.over
-                ? `Te pasaste por ${formatCents(-totalBudget.remaining)}`
-                : `Te quedan ${formatCents(totalBudget.remaining)} de ${formatCents(totalBudget.budget.amount)}`}
+              {totalBudget.over ? `Excedido por ${formatCents(-totalBudget.remaining)}` : `Quedan ${formatCents(totalBudget.remaining)}`}
             </small>
           </>
         )}
       </section>
 
-      <button className="fab" onClick={() => setAdding(true)} aria-label="Registrar gasto o ingreso">
-        +
+      <button className="fab" onClick={() => setAdding(true)} aria-label="Registrar movimiento">
+        <Plus size={24} strokeWidth={1.75} aria-hidden="true" />
       </button>
       {adding && <TransactionForm onClose={() => setAdding(false)} />}
       {waking && open && <WakeSheet log={open} onClose={() => setWaking(false)} />}

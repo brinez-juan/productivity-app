@@ -9,6 +9,8 @@ import { HabitCard } from '../components/HabitCard';
 import { HabitForm } from '../components/HabitForm';
 import { Heatmap } from '../components/Heatmap';
 import { Sheet } from '../components/Sheet';
+import { AmountSheet } from '../components/AmountSheet';
+import { ChartColumn, Flame } from 'lucide-react';
 
 export function HabitsView({ today }: { today: string }) {
   const habits = useLiveQuery(() => db.habits.orderBy('order').toArray(), []);
@@ -25,21 +27,17 @@ export function HabitsView({ today }: { today: string }) {
       <header className="view-header row-between">
         <h1>Hábitos</h1>
         <button className="btn small primary" onClick={() => setEditing('new')}>
-          + Nuevo
+          Nuevo hábito
         </button>
       </header>
 
-      {active.length === 0 && (
-        <div className="card empty">
-          <p>Crea hábitos buenos con meta (ej. 8 vasos de agua) o malos con límite (ej. máximo 4 cigarros).</p>
-        </div>
-      )}
+      {active.length === 0 && <p className="muted center">Sin hábitos</p>}
 
       {active.map((h) => (
         <div key={h.id} className="habit-row">
           <HabitCard habit={h} logs={logs ?? []} today={today} />
-          <button className="icon-btn" onClick={() => setDetail(h)} aria-label={`Estadísticas de ${h.name}`}>
-            📊
+          <button className="icon-btn" onClick={() => setDetail(h)} aria-label={`Ver estadísticas de ${h.name}`}>
+            <ChartColumn size={20} strokeWidth={1.75} aria-hidden="true" />
           </button>
         </div>
       ))}
@@ -52,7 +50,7 @@ export function HabitsView({ today }: { today: string }) {
       {showArchived &&
         archived.map((h) => (
           <button key={h.id} className="card list-item" onClick={() => setDetail(h)}>
-            {h.icon} {h.name} <small className="muted">archivado</small>
+            {h.name} <small className="muted">archivado</small>
           </button>
         ))}
 
@@ -82,13 +80,17 @@ function HabitDetail({ habit, logs, today, onEdit, onClose }: { habit: Habit; lo
   const totals = dailyTotals(logs, habit.id);
   const chart = lastNDays(14, today).map((d) => ({ day: formatDay(d, { day: 'numeric' }), total: totals.get(d) ?? 0 }));
   const todayLogs = logs.filter((l) => l.date === today).sort((a, b) => b.at - a.at);
+  const [askAmount, setAskAmount] = useState(false);
 
   return (
-    <Sheet title={`${habit.icon} ${habit.name}`} onClose={onClose}>
+    <Sheet title={habit.name} onClose={onClose}>
       <div className="stats">
         <div>
           <small className="muted">Racha actual</small>
-          <strong>🔥 {currentStreak(habit, logs, today)} días</strong>
+          <strong className="with-icon">
+            <Flame size={16} strokeWidth={1.75} aria-hidden="true" />
+            {currentStreak(habit, logs, today)} días
+          </strong>
         </div>
         <div>
           <small className="muted">Mejor racha</small>
@@ -102,7 +104,7 @@ function HabitDetail({ habit, logs, today, onEdit, onClose }: { habit: Habit; lo
         )}
       </div>
       <h3>Últimas 18 semanas</h3>
-      <Heatmap cells={heatmap(habit, logs, days, today)} color={habit.color} />
+      <Heatmap cells={heatmap(habit, logs, days, today)} />
       <h3>Últimos 14 días</h3>
       <div className="chart">
         <ResponsiveContainer width="100%" height={160}>
@@ -111,7 +113,7 @@ function HabitDetail({ habit, logs, today, onEdit, onClose }: { habit: Habit; lo
             <YAxis width={28} tickLine={false} axisLine={false} fontSize={11} allowDecimals={false} />
             <Tooltip formatter={(v) => [`${formatAmount(Number(v))} ${habit.unit}`, 'Total']} />
             <ReferenceLine y={habit.target} stroke="currentColor" strokeDasharray="4 4" />
-            <Bar dataKey="total" fill={habit.color} radius={[4, 4, 0, 0]} />
+            <Bar dataKey="total" fill="var(--chart)" />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -132,9 +134,15 @@ function HabitDetail({ habit, logs, today, onEdit, onClose }: { habit: Habit; lo
           </ul>
         </>
       )}
-      <button className="btn" onClick={onEdit}>
-        Editar o archivar
+      {!habit.archived && (
+        <button className="btn" onClick={() => setAskAmount(true)}>
+          Registrar cantidad
+        </button>
+      )}
+      <button className="btn ghost" onClick={onEdit}>
+        Editar hábito
       </button>
+      {askAmount && <AmountSheet habit={habit} onClose={() => setAskAmount(false)} />}
     </Sheet>
   );
 }

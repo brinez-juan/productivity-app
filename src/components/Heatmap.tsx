@@ -2,9 +2,9 @@ import type { HeatCell } from '../lib/habits';
 import { formatDay } from '../lib/dates';
 
 /** Cuadrícula tipo GitHub: columnas = semanas, filas = días (lunes arriba). */
-export function Heatmap({ cells, color }: { cells: HeatCell[]; color: string }) {
+export function Heatmap({ cells }: { cells: HeatCell[] }) {
   return (
-    <div className="heatmap" style={{ '--habit': color } as React.CSSProperties}>
+    <div className="heatmap">
       {cells.map((c) => (
         <span
           key={c.date}

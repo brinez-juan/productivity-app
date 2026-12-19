@@ -5,6 +5,8 @@ import { logHabit, undoLastHabitLog } from '../actions';
 import { useLongPress } from '../hooks';
 import { ProgressBar } from './ProgressBar';
 import { AmountSheet } from './AmountSheet';
+import { HabitIcon } from './Icon';
+import { Flame } from 'lucide-react';
 
 /** Tap = +1. Mantener presionado = cantidad exacta. */
 export function HabitCard({ habit, logs, today }: { habit: Habit; logs: HabitLog[]; today: string }) {
@@ -27,10 +29,9 @@ export function HabitCard({ habit, logs, today }: { habit: Habit; logs: HabitLog
     <>
       <div
         className={`habit-card${flash ? ' flash' : ''}${achieved && habit.kind === 'good' ? ' done' : ''}${over ? ' over' : ''}`}
-        style={{ '--habit': habit.color } as React.CSSProperties}
         role="button"
         tabIndex={0}
-        aria-label={`${habit.name}: ${progressLabel(habit, total)}. Toca para sumar 1, mantén presionado para otra cantidad.`}
+        aria-label={`${habit.name}: ${progressLabel(habit, total)}. Sumar 1`}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -40,12 +41,17 @@ export function HabitCard({ habit, logs, today }: { habit: Habit; logs: HabitLog
         {...press}
       >
         <div className="habit-icon" aria-hidden="true">
-          {habit.icon}
+          <HabitIcon name={habit.icon} />
         </div>
         <div className="habit-body">
           <div className="habit-title">
             <strong>{habit.name}</strong>
-            {streak > 0 && <span className="streak">🔥 {streak}</span>}
+            {streak > 0 && (
+              <span className="streak" aria-label={`Racha de ${streak} días`}>
+                <Flame size={14} strokeWidth={1.75} aria-hidden="true" />
+                {streak}
+              </span>
+            )}
           </div>
           <small className="muted">{progressLabel(habit, total)}</small>
           <ProgressBar ratio={ratio} tone={habit.kind === 'bad' ? (over ? 'bad' : ratio >= 0.75 ? 'warn' : 'ok') : 'ok'} />

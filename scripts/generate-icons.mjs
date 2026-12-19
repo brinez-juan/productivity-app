@@ -22,9 +22,8 @@ const chunk = (type, data) => {
   return Buffer.concat([len, td, crc]);
 };
 
-const BG = [15, 23, 42];
-const RING = [129, 140, 248];
-const CHECK = [74, 222, 128];
+const BG = [22, 23, 26];
+const FG = [232, 232, 234];
 
 // Distancia de un punto a un segmento.
 const segDist = (px, py, ax, ay, bx, by) => {
@@ -48,8 +47,8 @@ function render(size) {
           const v = ((y + (sy + 0.5) / S) / size) * 64;
           let c = BG;
           const d = Math.hypot(u - 32, v - 32);
-          if (Math.abs(d - 20) <= 3) c = RING;
-          if (segDist(u, v, 22, 33, 29, 40) <= 3 || segDist(u, v, 29, 40, 43, 25) <= 3) c = CHECK;
+          if (Math.abs(d - 18) <= 1.5) c = FG;
+          if (segDist(u, v, 24, 32.5, 29.5, 38) <= 1.5 || segDist(u, v, 29.5, 38, 40.5, 27) <= 1.5) c = FG;
           r += c[0]; g += c[1]; b += c[2];
         }
       }

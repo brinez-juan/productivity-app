@@ -11,7 +11,7 @@ import { Sheet } from './Sheet';
 
 const KIND_LABEL: Record<TransactionKind, string> = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' };
 
-/** Registrar un movimiento en menos de 5 segundos: monto → categoría → Guardar. */
+/** Registrar un movimiento en menos de 5 segundos: monto, categoría, Guardar. */
 export function TransactionForm({ tx, onClose }: { tx?: Transaction; onClose: () => void }) {
   const accounts = useLiveQuery(() => db.accounts.orderBy('order').filter((a) => !a.archived).toArray(), []);
   const categories = useLiveQuery(() => db.categories.filter((c) => !c.archived).toArray(), []);
@@ -106,7 +106,7 @@ export function TransactionForm({ tx, onClose }: { tx?: Transaction; onClose: ()
           <div className="chips" role="radiogroup" aria-label="Categoría">
             {sortedCategories.map((c) => (
               <button type="button" key={c.id} role="radio" aria-checked={categoryId === c.id} className={`chip${categoryId === c.id ? ' active' : ''}`} onClick={() => pickCategory(c.id!)}>
-                {c.icon} {c.name}
+                {c.name}
               </button>
             ))}
           </div>
@@ -163,17 +163,17 @@ export function TransactionForm({ tx, onClose }: { tx?: Transaction; onClose: ()
           </label>
         )}
         <label>
-          Nota (opcional)
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Ej. tacos con el equipo" />
+          Nota
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Opcional" />
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">Guardar</button>
+        <button className="btn primary">Guardar movimiento</button>
         {tx?.id !== undefined && (
           <button
             type="button"
             className="btn danger"
             onClick={async () => {
-              if (confirm('¿Borrar este movimiento? Se recalculan los saldos.')) {
+              if (confirm('¿Borrar este movimiento?')) {
                 await db.transactions.delete(tx.id!);
                 onClose();
               }

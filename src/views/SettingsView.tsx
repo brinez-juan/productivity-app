@@ -73,7 +73,7 @@ export function SettingsView() {
   const restore = async (file: File) => {
     try {
       const data = JSON.parse(await file.text());
-      if (!confirm('Esto reemplaza TODOS los datos actuales con los del respaldo. ¿Continuar?')) return;
+      if (!confirm('¿Reemplazar todos los datos con este respaldo?')) return;
       await importBackup(data);
       setMessage('Respaldo restaurado.');
     } catch (e) {
@@ -90,27 +90,26 @@ export function SettingsView() {
       </header>
 
       <section className="card">
-        <h2>Respaldo</h2>
-        <p className="hint">
-          Tus datos viven solo en este dispositivo. Exporta un respaldo cada semana y guárdalo en Archivos o iCloud Drive.
-          {daysSinceBackup === null ? ' Aún no has hecho ninguno.' : ` Último: hace ${daysSinceBackup} día${daysSinceBackup === 1 ? '' : 's'}.`}
-        </p>
+        <div className="row-between">
+          <h2>Respaldo</h2>
+          <small className="muted">{daysSinceBackup === null ? 'Nunca' : daysSinceBackup === 0 ? 'Último: hoy' : `Último: hace ${daysSinceBackup} d`}</small>
+        </div>
         <button className="btn primary" onClick={() => void exportJson()}>
-          Respaldo completo (JSON)
+          Descargar respaldo
         </button>
         <div className="row">
           <button className="btn" onClick={() => void exportTransactions()}>
-            CSV dinero
+            Exportar dinero
           </button>
           <button className="btn" onClick={() => void exportHabits()}>
-            CSV hábitos
+            Exportar hábitos
           </button>
           <button className="btn" onClick={() => void exportSleep()}>
-            CSV sueño
+            Exportar sueño
           </button>
         </div>
         <button className="btn ghost" onClick={() => fileRef.current?.click()}>
-          Restaurar desde respaldo JSON
+          Restaurar respaldo
         </button>
         <input
           ref={fileRef}
@@ -134,16 +133,7 @@ export function SettingsView() {
         </label>
       </section>
 
-      <section className="card">
-        <h2>Instalar en iPhone</h2>
-        <ol className="hint">
-          <li>Abre la app en Safari.</li>
-          <li>Toca Compartir y luego "Agregar a pantalla de inicio".</li>
-          <li>Ábrela siempre desde el ícono: así funciona sin internet y Safari no borra tus datos.</li>
-        </ol>
-      </section>
-
-      <p className="muted center small">Hábitos, sueño y finanzas · v1.0 · Sin cuentas, sin servidor, sin rastreo.</p>
+      <p className="muted center small">Versión 1.1</p>
     </div>
   );
 }

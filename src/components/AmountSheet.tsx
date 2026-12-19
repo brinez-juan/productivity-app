@@ -9,7 +9,7 @@ export function AmountSheet({ habit, onClose, onUndo }: { habit: Habit; onClose:
   const valid = value !== '' && Number.isFinite(amount) && amount > 0;
 
   return (
-    <Sheet title={`${habit.icon} ${habit.name}`} onClose={onClose}>
+    <Sheet title={habit.name} onClose={onClose}>
       <form
         className="form"
         onSubmit={(e) => {
@@ -50,7 +50,7 @@ export function AmountSheet({ habit, onClose, onUndo }: { habit: Habit; onClose:
               onClose();
             }}
           >
-            Deshacer el último registro de hoy
+            Deshacer último registro
           </button>
         )}
       </form>

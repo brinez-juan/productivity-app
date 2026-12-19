@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { X } from 'lucide-react';
 
 /** Hoja modal que sube desde abajo (cómoda con el pulgar en el iPhone). */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -18,7 +19,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
         <header className="sheet-header">
           <h2>{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Cerrar">
-            ✕
+            <X size={20} strokeWidth={1.75} />
           </button>
         </header>
         {children}

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { db } from '../db';
 import type { Account, AccountKind, Budget, Category, Frequency, Recurring, Transaction } from '../types';
 import { addMonths, formatDay, formatMonth, fromDateKey, monthKey, todayKey } from '../lib/dates';
@@ -12,6 +11,7 @@ import { TransactionForm } from '../components/TransactionForm';
 import { EXPENSE_TYPES } from '../lib/labels';
 import { ProgressBar } from '../components/ProgressBar';
 import { Sheet } from '../components/Sheet';
+import { ChevronLeft, ChevronRight, Plus, Repeat } from 'lucide-react';
 
 type Tab = 'movs' | 'cuentas' | 'presupuesto' | 'fijos' | 'categorias';
 const TABS: { id: Tab; label: string }[] = [
@@ -22,7 +22,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'categorias', label: 'Categorías' },
 ];
 const ACCOUNT_KIND: Record<AccountKind, string> = { debit: 'Débito', credit: 'Crédito', cash: 'Efectivo', investment: 'Inversión' };
-const TYPE_COLORS = { hormiga: '#f59e0b', importante: '#3b82f6', fijo: '#64748b', 'sin tipo': '#cbd5e1' };
 
 export function FinanceView({ today }: { today: string }) {
   const [tab, setTab] = useState<Tab>('movs');
@@ -43,11 +42,11 @@ export function FinanceView({ today }: { today: string }) {
         <h1>Dinero</h1>
         <div className="month-picker">
           <button className="icon-btn" onClick={() => setMonth(addMonths(month, -1))} aria-label="Mes anterior">
-            ‹
+            <ChevronLeft size={20} strokeWidth={1.75} />
           </button>
           <span>{formatMonth(month)}</span>
           <button className="icon-btn" onClick={() => setMonth(addMonths(month, 1))} aria-label="Mes siguiente">
-            ›
+            <ChevronRight size={20} strokeWidth={1.75} />
           </button>
         </div>
       </header>
@@ -78,11 +77,11 @@ export function FinanceView({ today }: { today: string }) {
       {tab === 'movs' && <Movements txs={txsInMonth(all, month)} month={month} catById={catById} accById={accById} onEdit={setAdding} />}
       {tab === 'cuentas' && <Accounts accounts={accounts ?? []} txs={all} />}
       {tab === 'presupuesto' && <Budgets month={month} budgets={budgets ?? []} txs={all} categories={categories ?? []} />}
-      {tab === 'fijos' && <RecurringList accById={accById} catById={catById} accounts={accounts ?? []} categories={categories ?? []} />}
+      {tab === 'fijos' && <RecurringList accById={accById} accounts={accounts ?? []} categories={categories ?? []} />}
       {tab === 'categorias' && <Categories categories={categories ?? []} />}
 
       <button className="fab" onClick={() => setAdding('new')} aria-label="Registrar movimiento">
-        +
+        <Plus size={24} strokeWidth={1.75} aria-hidden="true" />
       </button>
       {adding && <TransactionForm tx={adding === 'new' ? undefined : adding} onClose={() => setAdding(null)} />}
     </div>
@@ -103,66 +102,61 @@ function Movements({
   onEdit: (t: Transaction) => void;
 }) {
   const byType = expensesByType(txs, month);
-  const pie = (Object.keys(byType) as (keyof typeof byType)[]).filter((k) => byType[k] > 0).map((k) => ({ name: k, value: byType[k] }));
+  const types = (Object.keys(byType) as (keyof typeof byType)[]).filter((k) => byType[k] > 0).map((k) => ({ name: k, value: byType[k] }));
   const byCat = [...expensesByCategory(txs, month).entries()].sort((a, b) => b[1] - a[1]);
+  const totalExpenses = byCat.reduce((s, [, v]) => s + v, 0);
   const sorted = [...txs].sort((a, b) => (a.date === b.date ? b.createdAt - a.createdAt : a.date < b.date ? 1 : -1));
 
   return (
     <>
-      {pie.length > 0 && (
+      {types.length > 0 && (
         <section className="card">
-          <h2>Hormiga vs. importante vs. fijo</h2>
-          <div className="pie-row">
-            <ResponsiveContainer width={140} height={140}>
-              <PieChart>
-                <Pie data={pie} dataKey="value" nameKey="name" innerRadius={38} outerRadius={64} paddingAngle={2}>
-                  {pie.map((p) => (
-                    <Cell key={p.name} fill={TYPE_COLORS[p.name]} />
-                  ))}
-                </Pie>
-                <Tooltip formatter={(v) => formatCents(Number(v))} />
-              </PieChart>
-            </ResponsiveContainer>
-            <ul className="legend">
-              {pie.map((p) => (
-                <li key={p.name}>
-                  <span className="dot" style={{ background: TYPE_COLORS[p.name] }} />
-                  {EXPENSE_TYPES.find((t) => t.id === p.name)?.label ?? 'Sin tipo'}: <strong>{formatCents(p.value)}</strong>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <h2>Por tipo</h2>
+          <ul className="bar-list">
+            {types.map((t) => (
+              <li key={t.name}>
+                <div className="row-between">
+                  <span>{EXPENSE_TYPES.find((e) => e.id === t.name)?.label ?? 'Sin tipo'}</span>
+                  <strong>{formatCents(t.value)}</strong>
+                </div>
+                <ProgressBar ratio={t.value / totalExpenses} />
+              </li>
+            ))}
+          </ul>
           <h3>Por categoría</h3>
-          <ul className="plain-list">
+          <ul className="bar-list">
             {byCat.map(([id, amount]) => {
               const c = id === 'none' ? undefined : catById.get(id);
               return (
                 <li key={String(id)}>
-                  <span>
-                    {c?.icon ?? '❔'} {c?.name ?? 'Sin categoría'}
-                  </span>
-                  <strong>{formatCents(amount)}</strong>
+                  <div className="row-between">
+                    <span>{c?.name ?? 'Sin categoría'}</span>
+                    <strong>{formatCents(amount)}</strong>
+                  </div>
+                  <ProgressBar ratio={amount / totalExpenses} />
                 </li>
               );
             })}
           </ul>
         </section>
       )}
-      {sorted.length === 0 && <p className="muted center">Sin movimientos este mes. Toca + para registrar uno.</p>}
+      {sorted.length === 0 && <p className="muted center">Sin movimientos</p>}
       <ul className="tx-list">
         {sorted.map((t) => {
           const c = t.categoryId !== undefined ? catById.get(t.categoryId) : undefined;
-          const title = t.kind === 'transfer' ? `${accById.get(t.accountId)?.name ?? '?'} → ${accById.get(t.toAccountId!)?.name ?? '?'}` : `${c?.icon ?? ''} ${c?.name ?? 'Sin categoría'}`;
+          const title = t.kind === 'transfer' ? `${accById.get(t.accountId)?.name ?? '?'} a ${accById.get(t.toAccountId!)?.name ?? '?'}` : (c?.name ?? 'Sin categoría');
           return (
             <li key={t.id}>
               <button className="list-button" onClick={() => onEdit(t)}>
                 <span>
-                  <strong>{title}</strong>
+                  <strong className="with-icon">
+                    {title}
+                    {t.recurringId !== undefined && <Repeat size={13} strokeWidth={1.75} aria-label="Fijo" />}
+                  </strong>
                   <small className="muted">
                     {formatDay(t.date)}
                     {t.kind !== 'transfer' && ` · ${accById.get(t.accountId)?.name ?? ''}`}
                     {t.expenseType && ` · ${t.expenseType}`}
-                    {t.recurringId !== undefined && ' · 🔁'}
                     {t.note && ` · ${t.note}`}
                   </small>
                 </span>
@@ -206,10 +200,9 @@ function Accounts({ accounts, txs }: { accounts: Account[]; txs: Transaction[] }
           );
         })}
       </ul>
-      <p className="hint">Para pagar la tarjeta usa una transferencia de Débito → Crédito. Así no cuenta doble como gasto.</p>
       <div className="row">
         <button className="btn" onClick={() => setEditing('new')}>
-          + Cuenta
+          Nueva cuenta
         </button>
         {accounts.some((a) => a.archived) && (
           <button className="btn ghost" onClick={() => setShowArchived((s) => !s)}>
@@ -259,7 +252,7 @@ function AccountForm({ account, order, onClose }: { account?: Account; order: nu
       >
         <label>
           Nombre
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Nu, BBVA, Cartera" />
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nu, BBVA, Cartera" />
         </label>
         <label>
           Tipo
@@ -293,7 +286,7 @@ function AccountForm({ account, order, onClose }: { account?: Account; order: nu
           </>
         )}
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">Guardar</button>
+        <button className="btn primary">Guardar cuenta</button>
         {account?.id !== undefined && (
           <button
             type="button"
@@ -303,7 +296,7 @@ function AccountForm({ account, order, onClose }: { account?: Account; order: nu
               onClose();
             }}
           >
-            {account.archived ? 'Desarchivar' : 'Archivar (conserva su historial)'}
+            {account.archived ? 'Desarchivar' : 'Archivar'}
           </button>
         )}
       </form>
@@ -324,25 +317,25 @@ function Budgets({ month, budgets, txs, categories }: { month: string; budgets: 
 
   return (
     <>
-      {statuses.length === 0 && <p className="muted center">Sin presupuesto para este mes.</p>}
+      {statuses.length === 0 && <p className="muted center">Sin presupuesto</p>}
       {statuses.map((s) => {
         const c = s.budget.categoryId !== undefined ? catById.get(s.budget.categoryId) : undefined;
         return (
           <button key={s.budget.id} className="card budget" onClick={() => setEditing(s.budget)}>
             <div className="row-between">
-              <strong>{c ? `${c.icon} ${c.name}` : '💰 Total del mes'}</strong>
+              <strong>{c ? c.name : 'Total del mes'}</strong>
               <span className={s.over ? 'text-bad' : ''}>
                 {formatCents(s.spent)} / {formatCents(s.budget.amount)}
               </span>
             </div>
             <ProgressBar ratio={s.ratio} tone={s.over ? 'bad' : s.ratio > 0.85 ? 'warn' : 'ok'} />
-            <small className="muted">{s.over ? `Te pasaste por ${formatCents(-s.remaining)}` : `Quedan ${formatCents(s.remaining)}`}</small>
+            <small className="muted">{s.over ? `Excedido por ${formatCents(-s.remaining)}` : `Quedan ${formatCents(s.remaining)}`}</small>
           </button>
         );
       })}
       <div className="row">
         <button className="btn" onClick={() => setEditing('new')}>
-          + Presupuesto
+          Nuevo presupuesto
         </button>
         <button className="btn ghost" onClick={() => void copyFromPrevious()}>
           Copiar del mes pasado
@@ -380,7 +373,7 @@ function BudgetForm({ budget, month, categories, taken, onClose }: { budget?: Bu
               .filter((c) => c.kind === 'expense' && !c.archived)
               .map((c) => (
                 <option key={c.id} value={c.id}>
-                  {c.icon} {c.name}
+                  {c.name}
                 </option>
               ))}
           </select>
@@ -390,7 +383,7 @@ function BudgetForm({ budget, month, categories, taken, onClose }: { budget?: Bu
           <input autoFocus inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.00" />
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">Guardar</button>
+        <button className="btn primary">Guardar presupuesto</button>
         {budget?.id !== undefined && (
           <button
             type="button"
@@ -408,20 +401,19 @@ function BudgetForm({ budget, month, categories, taken, onClose }: { budget?: Bu
   );
 }
 
-function RecurringList({ accById, catById, accounts, categories }: { accById: Map<number, Account>; catById: Map<number, Category>; accounts: Account[]; categories: Category[] }) {
+function RecurringList({ accById, accounts, categories }: { accById: Map<number, Account>; accounts: Account[]; categories: Category[] }) {
   const items = useLiveQuery(() => db.recurring.toArray(), []);
   const [editing, setEditing] = useState<Recurring | 'new' | null>(null);
   return (
     <>
-      <p className="hint">Renta, suscripciones y pagos fijos: se definen una vez y se registran solos cuando llega su fecha.</p>
-      {items?.length === 0 && <p className="muted center">Sin movimientos fijos.</p>}
+      {items?.length === 0 && <p className="muted center">Sin movimientos fijos</p>}
       <ul className="tx-list">
         {items?.map((r) => (
           <li key={r.id}>
             <button className="list-button" onClick={() => setEditing(r)}>
               <span>
                 <strong>
-                  {r.template.categoryId !== undefined ? catById.get(r.template.categoryId)?.icon : '🔁'} {r.name}
+                  {r.name}
                 </strong>
                 <small className="muted">
                   {frequencyLabel(r.frequency)} · {accById.get(r.template.accountId)?.name} · {r.active ? `próximo ${formatDay(r.nextDate)}` : 'pausado'}
@@ -433,7 +425,7 @@ function RecurringList({ accById, catById, accounts, categories }: { accById: Ma
         ))}
       </ul>
       <button className="btn" onClick={() => setEditing('new')}>
-        + Fijo
+        Nuevo fijo
       </button>
       {editing && <RecurringForm rec={editing === 'new' ? undefined : editing} accounts={accounts} categories={categories} onClose={() => setEditing(null)} />}
     </>
@@ -477,7 +469,7 @@ function RecurringForm({ rec, accounts, categories, onClose }: { rec?: Recurring
       >
         <label>
           Nombre
-          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Renta, Spotify" />
+          <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Renta, Spotify" />
         </label>
         <div className="segmented">
           <button type="button" className={kind === 'expense' ? 'active' : ''} onClick={() => setKind('expense')}>
@@ -520,7 +512,7 @@ function RecurringForm({ rec, accounts, categories, onClose }: { rec?: Recurring
                 .filter((c) => c.kind === kind && !c.archived)
                 .map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
+                    {c.name}
                   </option>
                 ))}
             </select>
@@ -530,12 +522,11 @@ function RecurringForm({ rec, accounts, categories, onClose }: { rec?: Recurring
           Próxima fecha
           <input type="date" value={nextDate} onChange={(e) => setNextDate(e.target.value)} />
         </label>
-        <p className="hint">Si la fecha ya pasó, se registra en cuanto guardes.</p>
         <label className="check">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} /> Activo
         </label>
         {error && <p className="error">{error}</p>}
-        <button className="btn primary">Guardar</button>
+        <button className="btn primary">Guardar fijo</button>
       </form>
     </Sheet>
   );
@@ -543,7 +534,6 @@ function RecurringForm({ rec, accounts, categories, onClose }: { rec?: Recurring
 
 function Categories({ categories }: { categories: Category[] }) {
   const [name, setName] = useState('');
-  const [icon, setIcon] = useState('🏷️');
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   return (
     <>
@@ -558,35 +548,28 @@ function Categories({ categories }: { categories: Category[] }) {
                   key={c.id}
                   className={`chip${c.archived ? ' archived' : ''}`}
                   onClick={() => void db.categories.update(c.id!, { archived: !c.archived })}
-                  title={c.archived ? 'Toca para desarchivar' : 'Toca para archivar'}
+                  aria-label={`${c.archived ? 'Desarchivar' : 'Archivar'} ${c.name}`}
                 >
-                  {c.icon} {c.name}
+                  {c.name}
                 </button>
               ))}
           </div>
         </section>
       ))}
-      <p className="hint">Toca una categoría para archivarla o desarchivarla. Los movimientos viejos la conservan.</p>
+      <small className="muted">Toca una categoría para archivarla.</small>
       <form
         className="form card"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;
-          await db.categories.add({ name: name.trim(), icon: icon || '🏷️', kind, archived: false });
+          await db.categories.add({ name: name.trim(), icon: '', kind, archived: false });
           setName('');
         }}
       >
-        <h3>Nueva categoría</h3>
-        <div className="row">
-          <label className="narrow">
-            Ícono
-            <input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} />
-          </label>
-          <label>
-            Nombre
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ej. Gimnasio" />
-          </label>
-        </div>
+        <label>
+          Nueva categoría
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Gimnasio" />
+        </label>
         <div className="segmented">
           <button type="button" className={kind === 'expense' ? 'active' : ''} onClick={() => setKind('expense')}>
             Gasto
@@ -595,7 +578,7 @@ function Categories({ categories }: { categories: Category[] }) {
             Ingreso
           </button>
         </div>
-        <button className="btn primary">Agregar</button>
+        <button className="btn primary">Agregar categoría</button>
       </form>
     </>
   );

@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import { habitIconName } from './lib/habitIcons';
 import type {
   Account,
   Budget,
@@ -44,21 +45,38 @@ export class AppDB extends Dexie {
       settings: 'key',
     });
 
+    // v2: la interfaz deja los emojis. Los hábitos pasan a íconos de línea por nombre
+    // y las categorías se muestran solo con su nombre.
+    this.version(2).stores({}).upgrade(async (tx) => {
+      await tx
+        .table('habits')
+        .toCollection()
+        .modify((h: Habit) => {
+          h.icon = habitIconName(h.icon);
+        });
+      await tx
+        .table('categories')
+        .toCollection()
+        .modify((c: Category) => {
+          c.icon = '';
+        });
+    });
+
     this.on('populate', (tx) => {
       const categories: Category[] = [
-        { name: 'Comida', icon: '🍔', kind: 'expense', archived: false },
-        { name: 'Súper', icon: '🛒', kind: 'expense', archived: false },
-        { name: 'Transporte', icon: '🚇', kind: 'expense', archived: false },
-        { name: 'Salidas', icon: '🎉', kind: 'expense', archived: false },
-        { name: 'Escuela', icon: '📚', kind: 'expense', archived: false },
-        { name: 'Suscripciones', icon: '📺', kind: 'expense', archived: false },
-        { name: 'Casa', icon: '🏠', kind: 'expense', archived: false },
-        { name: 'Salud', icon: '💊', kind: 'expense', archived: false },
-        { name: 'Otros', icon: '📦', kind: 'expense', archived: false },
-        { name: 'Sueldo', icon: '💼', kind: 'income', archived: false },
-        { name: 'Proyectos', icon: '💻', kind: 'income', archived: false },
-        { name: 'Regalos', icon: '🎁', kind: 'income', archived: false },
-        { name: 'Otros ingresos', icon: '➕', kind: 'income', archived: false },
+        { name: 'Comida', icon: '', kind: 'expense', archived: false },
+        { name: 'Súper', icon: '', kind: 'expense', archived: false },
+        { name: 'Transporte', icon: '', kind: 'expense', archived: false },
+        { name: 'Salidas', icon: '', kind: 'expense', archived: false },
+        { name: 'Escuela', icon: '', kind: 'expense', archived: false },
+        { name: 'Suscripciones', icon: '', kind: 'expense', archived: false },
+        { name: 'Casa', icon: '', kind: 'expense', archived: false },
+        { name: 'Salud', icon: '', kind: 'expense', archived: false },
+        { name: 'Otros', icon: '', kind: 'expense', archived: false },
+        { name: 'Sueldo', icon: '', kind: 'income', archived: false },
+        { name: 'Proyectos', icon: '', kind: 'income', archived: false },
+        { name: 'Regalos', icon: '', kind: 'income', archived: false },
+        { name: 'Otros ingresos', icon: '', kind: 'income', archived: false },
       ];
       tx.table('categories').bulkAdd(categories);
       tx.table('accounts').bulkAdd([
